@@ -49,7 +49,8 @@ def motor_position(port):
 
 
 def show_image(name, color="white"):
-    """Images: smile, sad, heart, check, cross, arrow_up, square, dot, full."""
+    """Images: smile, sad, heart, check, cross, arrow_up, square, dot, full.
+    Colors: red, orange, yellow, green, turquoise, azure, blue, violet, magenta, white."""
     _bench.show_image(str(name), str(color))
 
 
@@ -67,7 +68,7 @@ def clear():
 
 
 def color():
-    """Color the sensor sees: 'red', 'yellow', 'green', 'blue', 'white', 'black' or 'none'."""
+    """Color the sensor sees: 'red', 'yellow', 'green', 'azure', 'blue', 'violet', 'white', 'black' or 'none'."""
     return str(_bench.color())
 
 

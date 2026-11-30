@@ -5,8 +5,9 @@
 
 export const BENCH_DT = 0.01;
 export const MOTOR_MAX = 1000; // deg/s at 100 % (a small SPIKE motor is about 185 rpm ≈ 1100 °/s)
-export const MATRIX_COLORS = ['red', 'orange', 'yellow', 'green', 'azure', 'blue', 'violet', 'white'];
-export const SENSOR_COLORS = ['red', 'yellow', 'green', 'blue', 'white', 'black'];
+// The light matrix has 10 colours per pixel (LEGO fact sheet 45608); the names follow the SPIKE app.
+export const MATRIX_COLORS = ['red', 'orange', 'yellow', 'green', 'turquoise', 'azure', 'blue', 'violet', 'magenta', 'white'];
+export const SENSOR_COLORS = ['red', 'yellow', 'green', 'azure', 'blue', 'violet', 'white', 'black'];
 
 /** 3×3 pictures: 1 = lit. */
 export const IMAGES = {
@@ -21,13 +22,17 @@ export const IMAGES = {
   full: '111111111',
 };
 
+// One letter per matrix colour, for the change log (azure, turquoise and magenta need their own).
+const MATRIX_CODE = { red: 'r', orange: 'o', yellow: 'y', green: 'g', turquoise: 't', azure: 'z', blue: 'b', violet: 'v', magenta: 'm', white: 'w' };
+
 const norm180 = (a) => ((((a + 180) % 360) + 360) % 360) - 180;
 export const pos360 = (a) => ((Math.round(a) % 360) + 360) % 360;
 
 /**
  * setup = {
- *   ports: { A: { type: 'motor', model: 'carousel' | 'barrier' | 'flap' | 'wheel', gear: 1 }, B: { type: 'matrix' | 'color' } },
+ *   ports: { A: { type: 'motor', model: 'carousel' | 'barrier' | 'flap' | 'dial', gear: 1 }, B: { type: 'matrix' | 'color' } },
  *   items: [{ color, at, dur }]   // what comes in front of the colour sensor and when
+ *   sandbox: true                 // the free bench: any device on any port, drawn without a model
  * }
  */
 export class Bench {
@@ -49,7 +54,7 @@ export class Bench {
   }
 
   matrixString() {
-    return this.matrix.map((c) => (c ? c[0] + (c === 'azure' ? 'z' : '') : '.')).join('');
+    return this.matrix.map((c) => (c ? MATRIX_CODE[c] ?? c[0] : '.')).join('');
   }
 
   setMatrix(cells) {

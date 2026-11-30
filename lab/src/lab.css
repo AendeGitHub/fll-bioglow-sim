@@ -199,6 +199,35 @@ h1 { font-size: 28px; margin: 0 0 14px; line-height: 1.2; }
 .console .info { color: #93c5fd; }
 .console .say { color: #fde68a; }
 
+/* ---------- sandbox ---------- */
+.lab-body.solo { grid-template-columns: minmax(0, 1fr); }
+.lab-body.solo .lab-steps { display: none; }
+.sandbox-panel { display: grid; gap: 12px; }
+.sandbox-panel h1 { margin: 0; }
+.sandbox-panel > p { margin: 0; }
+.sb-label { font-weight: 800; font-size: 14px; }
+.sb-port { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.sb-port .sb-label { width: 64px; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { border: 0; border-right: 1px solid var(--line); background: #fff; padding: 7px 12px; cursor: pointer; font-weight: 600; font-size: 14px; }
+.seg button:last-child { border-right: 0; }
+.seg button.on { background: var(--brand); color: #fff; }
+.seg button:disabled { color: #b6c0ce; cursor: not-allowed; }
+.sb-cards { display: grid; gap: 8px; background: #f8fafc; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.sb-cards p { margin: 0; }
+.small { font-size: 13px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 3px 10px 3px 6px; font-size: 13px; cursor: pointer; }
+.chip:hover { border-color: var(--bad); }
+.chip .sw, .sb-cards .sw { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgba(0,0,0,0.25); display: inline-block; }
+.palette { display: flex; gap: 6px; flex-wrap: wrap; }
+.pal { width: 30px; height: 30px; border-radius: 8px; border: 2px solid rgba(0,0,0,0.15); cursor: pointer; }
+.pal:hover { transform: scale(1.1); }
+.sb-opts { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+.sb-opts input[type=number] { width: 64px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+.sb-api summary { cursor: pointer; font-weight: 700; color: var(--muted); }
+.sb-api pre { background: #0f172a; color: #e2e8f0; border-radius: 10px; padding: 10px 12px; font: 13px/1.5 ui-monospace, 'JetBrains Mono', Consolas, monospace; overflow: auto; margin: 8px 0 0; }
+
 /* Blockly tweaks */
 .blocklyToolboxDiv { background: #f8fafc !important; border-right: 1px solid var(--line); }
 .blocklyTreeLabel { font-size: 13px !important; }

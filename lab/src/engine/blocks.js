@@ -82,6 +82,8 @@ const M = {
   C_ORANGE: { kk: 'сарғылт', ru: 'оранжевый', en: 'orange' },
   C_AZURE: { kk: 'көгілдір', ru: 'голубой', en: 'azure' },
   C_VIOLET: { kk: 'күлгін', ru: 'фиолетовый', en: 'violet' },
+  C_TURQUOISE: { kk: 'көкжасыл', ru: 'бирюзовый', en: 'turquoise' },
+  C_MAGENTA: { kk: 'қызғылт', ru: 'пурпурный', en: 'magenta' },
   C_NONE: { kk: 'ештеңе', ru: 'ничего', en: 'nothing' },
   CAT_MOTORS: { kk: 'Моторлар', ru: 'Моторы', en: 'Motors' },
   CAT_LIGHT: { kk: 'Жарық', ru: 'Свет', en: 'Light' },
@@ -126,11 +128,13 @@ const DIR = { type: 'field_dropdown', name: 'DIR', options: [['%{BKY_UL_CW}', '1
 const IMAGE_OPTIONS = [['🙂', 'smile'], ['🙁', 'sad'], ['❤', 'heart'], ['✔', 'check'], ['✖', 'cross'], ['⬆', 'arrow_up'], ['▢', 'square'], ['•', 'dot'], ['■', 'full']];
 const MATRIX_OPTIONS = [
   ['%{BKY_UL_C_RED}', 'red'], ['%{BKY_UL_C_ORANGE}', 'orange'], ['%{BKY_UL_C_YELLOW}', 'yellow'], ['%{BKY_UL_C_GREEN}', 'green'],
-  ['%{BKY_UL_C_AZURE}', 'azure'], ['%{BKY_UL_C_BLUE}', 'blue'], ['%{BKY_UL_C_VIOLET}', 'violet'], ['%{BKY_UL_C_WHITE}', 'white'],
+  ['%{BKY_UL_C_TURQUOISE}', 'turquoise'], ['%{BKY_UL_C_AZURE}', 'azure'], ['%{BKY_UL_C_BLUE}', 'blue'], ['%{BKY_UL_C_VIOLET}', 'violet'],
+  ['%{BKY_UL_C_MAGENTA}', 'magenta'], ['%{BKY_UL_C_WHITE}', 'white'],
 ];
 const SENSOR_OPTIONS = [
-  ['%{BKY_UL_C_RED}', 'red'], ['%{BKY_UL_C_YELLOW}', 'yellow'], ['%{BKY_UL_C_GREEN}', 'green'], ['%{BKY_UL_C_BLUE}', 'blue'],
-  ['%{BKY_UL_C_WHITE}', 'white'], ['%{BKY_UL_C_BLACK}', 'black'], ['%{BKY_UL_C_NONE}', 'none'],
+  ['%{BKY_UL_C_RED}', 'red'], ['%{BKY_UL_C_YELLOW}', 'yellow'], ['%{BKY_UL_C_GREEN}', 'green'], ['%{BKY_UL_C_AZURE}', 'azure'],
+  ['%{BKY_UL_C_BLUE}', 'blue'], ['%{BKY_UL_C_VIOLET}', 'violet'], ['%{BKY_UL_C_WHITE}', 'white'], ['%{BKY_UL_C_BLACK}', 'black'],
+  ['%{BKY_UL_C_NONE}', 'none'],
 ];
 const num = (name) => ({ type: 'input_value', name, check: 'Number' });
 const bool = (name) => ({ type: 'input_value', name, check: 'Boolean' });

@@ -53,7 +53,93 @@ const SIMS = {
   },
 };
 
-const KIND_ICON = { theory: '📖', quiz: '❓', drive: '🎮', mission: '🤖' };
+const KIND_ICON = { theory: '📖', quiz: '❓', drive: '🎮', mission: '🤖', sandbox: '🧪' };
+
+// ---------------- sandbox (free SPIKE Essential bench) ----------------
+
+const say = (kk, ru, en) => ({ kk, ru, en });
+const SB = {
+  kicker: say('Құмсалғыш', 'Песочница', 'Sandbox'),
+  intro: say(
+    'Порттарға құрылғы қос, бағдарлама жаз да «Іске қосу» бас. Мұнда тапсырма жоқ: не болатынын өзің тексересің.',
+    'Подключи устройства к портам, напиши программу и нажми «Запуск». Заданий здесь нет: просто проверяй, что делает твоя программа.',
+    'Plug devices into the ports, write a program and press Run. There is no task here: just see what your program does.'),
+  port: say('Порт', 'Порт', 'Port'),
+  motor: say('Мотор', 'Мотор', 'Motor'),
+  matrix: say('Матрица 3×3', 'Матрица 3×3', 'Light matrix'),
+  color: say('Түс датчигі', 'Датчик цвета', 'Color sensor'),
+  none: say('Бос', 'Пусто', 'Empty'),
+  oneOnly: say('Бұл құрылғы басқа портта тұр', 'Это устройство уже на другом порту', 'This device is already on the other port'),
+  cards: say('Датчик алдына не келеді', 'Что увидит датчик', 'What the sensor will see'),
+  cardsHelp: say(
+    'Түсті басып карточка қос. Карточканы басып алып таста. Карточкалар кезекпен келеді, араларында 0,5 с бос орын бар.',
+    'Нажми на цвет, чтобы добавить карточку, нажми на карточку, чтобы убрать. Карточки идут по очереди, между ними 0,5 с пусто.',
+    'Click a colour to add a card, click a card to remove it. Cards come one after another with 0.5 s of nothing between them.'),
+  each: say('әр карточка', 'каждая карточка', 'each card'),
+  sec: say('с', 'с', 's'),
+  loop: say('қайталау', 'по кругу', 'repeat'),
+  clearCards: say('Тазалау', 'Очистить', 'Clear'),
+  noCards: say('Карточка жоқ: датчик «ештеңе» көреді.', 'Карточек нет: датчик видит «ничего».', 'No cards: the sensor sees “nothing”.'),
+  time: say('Бағдарлама уақыты', 'Время работы программы', 'Program time'),
+  api: say('Python командалары', 'Команды Python', 'Python commands'),
+  empty: say('порт бос', 'порт свободен', 'empty port'),
+  turns: say('айн.', 'об.', 'rot.'),
+};
+
+const SB_DEVICES = ['motor', 'matrix', 'color', 'none'];
+const SB_DEFAULT = { A: 'motor', B: 'matrix', cards: ['red', 'green', 'blue', 'yellow'], each: 2, loop: true, time: 30 };
+const SB_API = `from essential import *
+
+# Motors (port 'A' or 'B')
+motor_run('A', 1)               # 1 rotation clockwise
+motor_run('A', -90, 'degrees')  # 90° anticlockwise
+motor_run('A', 2, 'seconds')
+motor_speed('A', 75)            # 5…100 %
+motor_start('A')                # motor_start('A', -1) anticlockwise
+motor_stop('A')
+motor_go_to('A', 180)           # position 0…359
+motor_position('A')
+
+# Light matrix
+show_image('smile', 'yellow')   # smile sad heart check cross arrow_up square dot full
+set_pixel(2, 2, 'red')          # x, y = 1…3; 'off' turns a pixel off
+fill('blue')
+clear()
+# red orange yellow green turquoise azure blue violet magenta white
+
+# Colour sensor
+color()        # 'red' 'yellow' 'green' 'azure' 'blue' 'violet' 'white' 'black' or 'none'
+
+# Hub
+hub_light('green')
+beep()
+say('hello')
+wait(1)
+timer()`;
+
+/** The bench a sandbox config describes: devices on A and B, and the cards that pass the colour sensor. */
+export function sandboxSetup(cfg) {
+  const ports = {};
+  for (const p of ['A', 'B']) {
+    const d = cfg[p];
+    if (d === 'motor') ports[p] = { type: 'motor', model: 'dial' };
+    else if (d === 'matrix' || d === 'color') ports[p] = { type: d };
+  }
+  const items = [];
+  const each = Math.max(0.5, Math.min(10, Number(cfg.each) || 2));
+  const time = Math.max(5, Math.min(120, Number(cfg.time) || 30));
+  if (Object.values(ports).some((d) => d.type === 'color') && cfg.cards?.length) {
+    let at = 1;
+    do {
+      for (const color of cfg.cards) {
+        if (at >= time) break;
+        items.push({ color, at, dur: each });
+        at += each + 0.5;
+      }
+    } while (cfg.loop && at < time);
+  }
+  return { sandbox: true, ports, items };
+}
 
 // ---------------- progress ----------------
 
@@ -84,7 +170,7 @@ const stars = (n) => '⭐'.repeat(n || 0);
 
 // ---------------- page ----------------
 
-export function mountLesson(root, lesson, { home = '../', logo, pyBase, media }) {
+export function mountLesson(root, lesson, { home = '../', logo, pyBase, media, solo = false }) {
   const st = store(lesson.id);
   const P = st.data;
   let index = Math.min(P.current || 0, lesson.steps.length - 1);
@@ -98,7 +184,8 @@ export function mountLesson(root, lesson, { home = '../', logo, pyBase, media })
   const header = h('header', { class: 'lab-top' });
   const side = h('aside', { class: 'lab-steps' });
   const stage = h('main', { class: 'lab-stage' });
-  root.replaceChildren(header, h('div', { class: 'lab-body' }, side, stage));
+  // A one-page course (the sandbox) has no list of steps.
+  root.replaceChildren(header, h('div', { class: 'lab-body' + (solo ? ' solo' : '') }, side, stage));
 
   function renderHeader() {
     header.replaceChildren(
@@ -155,7 +242,7 @@ export function mountLesson(root, lesson, { home = '../', logo, pyBase, media })
     const step = lesson.steps[index];
     stage.scrollTop = 0;
     window.scrollTo(0, 0);
-    const view = { theory: theoryStep, quiz: quizStep, drive: driveStep, mission: missionStep }[step.kind];
+    const view = { theory: theoryStep, quiz: quizStep, drive: driveStep, mission: missionStep, sandbox: missionStep }[step.kind];
     cleanup = view(step) || null;
   }
 
@@ -272,9 +359,11 @@ export function mountLesson(root, lesson, { home = '../', logo, pyBase, media })
     let mode = saved.mode ?? 'blocks';
     let fails = 0;
     let hintN = 0;
-    const fields = step.fields ?? [step.field];
+    const sandbox = step.kind === 'sandbox';
+    const cfg = { ...SB_DEFAULT, ...(saved.bench ?? {}) };
+    let fields = sandbox ? [sandboxSetup(cfg)] : step.fields ?? [step.field];
     const SIM = SIMS[step.sim ?? 'robot'];
-    const shown = fields[0];
+    let shown = fields[0];
 
     // --- task card
     const hintBox = h('div', { class: 'hints' });
@@ -288,7 +377,7 @@ export function mountLesson(root, lesson, { home = '../', logo, pyBase, media })
       solBox.replaceChildren(h('pre', {}, step.solution),
         h('button', { class: 'ghost small', onclick: () => { setMode('python'); setPython(step.solution); } }, t('code.toPython')));
     } }, t('code.solution'));
-    const task = h('section', { class: 'task' },
+    const task = sandbox ? h('section', { class: 'task sandbox-panel' }) : h('section', { class: 'task' },
       h('div', { class: 'kicker' }, KIND_ICON.mission + ' ' + t('step.mission') + (P.done[step.id] ? ' · ' + stars(P.done[step.id]) : '')),
       h('h1', {}, tr(step.title)),
       h('div', { class: 'content', html: tr(step.task) }),
@@ -330,14 +419,18 @@ export function mountLesson(root, lesson, { home = '../', logo, pyBase, media })
       h('div', { class: 'runbar' }, runBtn, stopBtn, resetBtn, h('span', { class: 'grow' }), h('label', { class: 'muted' }, '⏩ ', speedSel)),
       consoleEl);
 
-    const next = navButtons(step, { canNext: !!P.done[step.id] });
-    stage.replaceChildren(h('div', { class: 'mission' }, h('div', { class: 'left' }, task, fieldWrap), code), next);
+    const next = sandbox ? null : navButtons(step, { canNext: !!P.done[step.id] });
+    stage.replaceChildren(...[h('div', { class: 'mission' + (sandbox ? ' sandbox' : '') },
+      h('div', { class: 'left' }, ...(sandbox ? [fieldWrap, task] : [task, fieldWrap])), code), next].filter(Boolean));
 
     // --- field view
     const view = new SIM.View(canvas, shown);
     view.labels = (z) => tr(z.label);
     view.text = (v) => tr(v);
     view.showRay = !!step.showRay;
+    view.emptyLabel = SB.empty;
+    view.turnsLabel = SB.turns;
+    view.colorName = (c) => t('color.' + c);
     const showStart = () => {
       view.clearTrail();
       const s = SIM.start(shown);
@@ -446,7 +539,7 @@ export function mountLesson(root, lesson, { home = '../', logo, pyBase, media })
       banner.className = 'banner';
       setBusy(true);
       log(t('code.running'), 'info');
-      const res = await runner.run({ lang: mode === 'blocks' ? 'js' : 'python', code: src, fields, show: 0, timeLimit: step.timeLimit, sim: step.sim ?? 'robot' });
+      const res = await runner.run({ lang: mode === 'blocks' ? 'js' : 'python', code: src, fields, show: 0, timeLimit: sandbox ? cfg.time : step.timeLimit, sim: step.sim ?? 'robot' });
       if (res.killed) {
         if (res.killed === 'stuck') log(t('code.stuck'), 'err');
         setBusy(false);
@@ -485,6 +578,12 @@ export function mountLesson(root, lesson, { home = '../', logo, pyBase, media })
 
     function evaluate(runs, src) {
       const r0 = runs[0];
+      if (sandbox) {
+        // Nothing to check: say how the run ended.
+        if (r0.status === 'timeup') log(t('run.timeup', { s: cfg.time }), 'info');
+        else log(t('run.done', { s: r0.final.t.toFixed(1) }), 'info');
+        return;
+      }
       if (r0.status === 'timeup') log(t(step.endless ? 'run.scenarioEnd' : 'run.timeup', { s: step.timeLimit }), 'info');
       else log(t('run.done', { s: r0.final.t.toFixed(1) }), 'info');
       let best = 3, msg = null;
@@ -520,6 +619,59 @@ export function mountLesson(root, lesson, { home = '../', logo, pyBase, media })
       banner.replaceChildren(h('b', {}, '🔧 ' + t('run.fail')), h('p', { html: msg ?? t('run.tryAgain') }));
       if (msg) log('❌ ' + msg.replace(/<[^>]+>/g, ''), 'err');
     }
+
+    // --- sandbox: which device is on which port, and what the colour sensor will see
+    function renderSandbox() {
+      const save = () => {
+        P.code[step.id] = { ...P.code[step.id], bench: { ...cfg } };
+        st.save();
+        fields = [sandboxSetup(cfg)];
+        shown = fields[0];
+        stopAll();
+        view.setField(shown);
+        showStart();
+        renderSandbox();
+      };
+      const portRow = (p) => {
+        const other = cfg[p === 'A' ? 'B' : 'A'];
+        return h('div', { class: 'sb-port' },
+          h('span', { class: 'sb-label' }, tr(SB.port) + ' ' + p),
+          h('div', { class: 'seg' }, SB_DEVICES.map((d) => {
+            const taken = d !== 'none' && d !== 'motor' && other === d; // one matrix and one sensor: blocks don't name a port for them
+            return h('button', {
+              class: cfg[p] === d ? 'on' : '', disabled: taken, title: taken ? tr(SB.oneOnly) : null,
+              onclick: () => { cfg[p] = d; save(); },
+            }, tr(SB[d]));
+          })));
+      };
+      const hasSensor = cfg.A === 'color' || cfg.B === 'color';
+      const sw = (c) => h('span', { class: 'sw', style: `background:${LIGHT[c]}` });
+      const cards = hasSensor ? h('div', { class: 'sb-cards' },
+        h('div', { class: 'sb-label' }, tr(SB.cards)),
+        h('p', { class: 'muted small' }, tr(SB.cardsHelp)),
+        h('div', { class: 'chips' }, cfg.cards.length
+          ? cfg.cards.map((c, i) => h('button', { class: 'chip', title: t('color.' + c), onclick: () => { cfg.cards.splice(i, 1); save(); } }, sw(c), ' ', t('color.' + c), ' ✕'))
+          : h('span', { class: 'muted small' }, tr(SB.noCards))),
+        h('div', { class: 'palette' }, ['red', 'yellow', 'green', 'azure', 'blue', 'violet', 'white', 'black'].map((c) => h('button', {
+          class: 'pal', title: t('color.' + c), style: `background:${LIGHT[c]}`,
+          onclick: () => { if (cfg.cards.length < 24) { cfg.cards = [...cfg.cards, c]; save(); } },
+        }))),
+        h('div', { class: 'sb-opts' },
+          h('label', {}, tr(SB.each) + ' ', h('input', { type: 'number', min: 0.5, max: 10, step: 0.5, value: cfg.each, onchange: (e) => { cfg.each = Math.max(0.5, Math.min(10, Number(e.target.value) || 2)); save(); } }), ' ' + tr(SB.sec)),
+          h('label', {}, h('input', { type: 'checkbox', checked: cfg.loop, onchange: (e) => { cfg.loop = e.target.checked; save(); } }), ' ' + tr(SB.loop)),
+          h('button', { class: 'ghost small', onclick: () => { cfg.cards = []; save(); } }, tr(SB.clearCards)))) : null;
+      task.replaceChildren(...[
+        h('div', { class: 'kicker' }, KIND_ICON.sandbox + ' ' + tr(SB.kicker)),
+        h('h1', {}, tr(step.title)),
+        h('p', { class: 'muted' }, tr(SB.intro)),
+        portRow('A'), portRow('B'),
+        cards,
+        h('div', { class: 'sb-opts' },
+          h('label', {}, tr(SB.time) + ' ', h('input', { type: 'number', min: 5, max: 120, step: 5, value: cfg.time, onchange: (e) => { cfg.time = Math.max(5, Math.min(120, Number(e.target.value) || 30)); save(); } }), ' ' + tr(SB.sec))),
+        h('details', { class: 'sb-api' }, h('summary', {}, '🐍 ' + tr(SB.api)), h('pre', {}, SB_API)),
+      ].filter(Boolean));
+    }
+    if (sandbox) renderSandbox();
 
     setMode(mode);
     showStart();

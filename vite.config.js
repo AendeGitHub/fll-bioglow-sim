@@ -47,13 +47,14 @@ export default defineConfig({
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 4000,
-    // The BIOGLOW simulator, plus USTEM Lab: the course list and one page per course.
+    // The BIOGLOW simulator, plus USTEM Lab: the course list, one page per course and the SPIKE Essential sandbox.
     rollupOptions: {
       input: {
         main: path.resolve('index.html'),
         lab: path.resolve('lab/index.html'),
         'lab-first': path.resolve('lab/first/index.html'),
         'lab-spike-essential': path.resolve('lab/spike-essential/index.html'),
+        'lab-spike-essential-sandbox': path.resolve('lab/spike-essential/sandbox/index.html'),
       },
     },
   },

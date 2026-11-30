@@ -100,6 +100,8 @@ const UI = {
   'color.orange': { kk: 'сарғылт', ru: 'оранжевый', en: 'orange' },
   'color.azure': { kk: 'көгілдір', ru: 'голубой', en: 'azure' },
   'color.violet': { kk: 'күлгін', ru: 'фиолетовый', en: 'violet' },
+  'color.turquoise': { kk: 'көкжасыл', ru: 'бирюзовый', en: 'turquoise' },
+  'color.magenta': { kk: 'қызғылт', ru: 'пурпурный', en: 'magenta' },
   'color.none': { kk: 'ештеңе', ru: 'ничего', en: 'nothing' },
   'run.scenarioEnd': { kk: 'Сынақ аяқталды ({s} с).', ru: 'Испытание закончилось ({s} с).', en: 'The test run is over ({s} s).' },
 };

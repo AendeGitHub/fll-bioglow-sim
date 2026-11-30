@@ -4,8 +4,8 @@
 import { norm180 } from './bench.js';
 
 export const LIGHT = {
-  red: '#ff4d4f', orange: '#ff8c1a', yellow: '#ffd43b', green: '#3ddc84', azure: '#5ad1ff',
-  blue: '#4c6fff', violet: '#a66bff', white: '#ffffff', black: '#22262e',
+  red: '#ff4d4f', orange: '#ff8c1a', yellow: '#ffd43b', green: '#3ddc84', turquoise: '#2ec4b6', azure: '#5ad1ff',
+  blue: '#4c6fff', violet: '#a66bff', magenta: '#ff4fd8', white: '#ffffff', black: '#22262e',
 };
 const DIM = '#2a2f3a';
 
@@ -69,6 +69,13 @@ export class BenchView {
     const A = ports.A, B = ports.B;
     const targets = {};
     this.sensorAt = null;
+    if (this.setup.sandbox) {
+      // Free bench: one slot per port, each device drawn on its own.
+      for (const [p, cy] of [['A', 170], ['B', 470]]) targets[p] = this.drawSlot(s, p, ports[p], cy);
+      this.targets = targets;
+      this.drawHub(s, hub);
+      return;
+    }
     if (A?.model === 'carousel') targets.A = this.drawCarousel(s, A, B?.type === 'matrix');
     else if (A?.model === 'barrier') targets.A = this.drawBarrier(s);
     else if (A?.model === 'flap') targets.A = this.drawFlap(s);
@@ -238,6 +245,75 @@ export class BenchView {
     jam.forEach((it, j) => { ctx.fillStyle = LIGHT[it.color]; rr(ctx, cx - 40 + j * 22, 560 - j * 8, 40, 30, 6); ctx.fill(); });
     if (jam.length) { ctx.font = '40px system-ui'; ctx.textAlign = 'center'; ctx.fillText('⚠️', cx, 520); }
     return [cx - 46, fy];
+  }
+
+  /** A device on the free bench, centred at height cy. Returns where its cable plugs in. */
+  drawSlot(s, port, d, cy) {
+    const { ctx } = this;
+    ctx.fillStyle = 'rgba(255,255,255,0.45)'; rr(ctx, 330, cy - 135, 640, 270, 20); ctx.fill();
+    ctx.fillStyle = '#334155'; ctx.font = '800 20px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(port, 348, cy - 112);
+    if (!d) {
+      ctx.fillStyle = '#64748b'; ctx.font = '600 22px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(this.text(this.emptyLabel ?? 'empty port'), 650, cy);
+      return null;
+    }
+    if (d.type === 'motor') return this.drawDial(s[port] ?? 0, port, cy);
+    if (d.type === 'matrix') return this.drawMatrix(s, { x: 560, y: cy - 115, size: 230 });
+    if (d.type === 'color') {
+      // The sensor and the card held in front of it.
+      const sx = 520;
+      this.sensor(sx, cy, s.sc);
+      const c = LIGHT[s.sc];
+      ctx.strokeStyle = 'rgba(15,23,42,0.25)'; ctx.setLineDash([8, 8]); ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(sx + 36, cy); ctx.lineTo(sx + 140, cy); ctx.stroke(); ctx.setLineDash([]);
+      if (c) {
+        ctx.fillStyle = 'rgba(0,0,0,0.15)'; rr(ctx, sx + 156, cy - 76, 130, 160, 14); ctx.fill();
+        ctx.fillStyle = c; rr(ctx, sx + 150, cy - 82, 130, 160, 14); ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 2; ctx.stroke();
+      } else {
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3; ctx.setLineDash([10, 8]);
+        rr(ctx, sx + 150, cy - 82, 130, 160, 14); ctx.stroke(); ctx.setLineDash([]);
+      }
+      ctx.fillStyle = '#1f2937'; ctx.font = '700 20px system-ui, sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText(this.colorName ? this.colorName(s.sc ?? 'none') : (s.sc ?? 'none'), sx + 310, cy);
+      return this.sensorAt;
+    }
+    return null;
+  }
+
+  /** A motor with a pointer over a 0…359 scale, so the angle can be read off the screen. */
+  drawDial(deg, port, cy) {
+    const { ctx } = this;
+    const cx = 560, R = 112;
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 4; ctx.stroke();
+    for (let a = 0; a < 360; a += 15) {
+      const big = a % 90 === 0, r0 = big ? R - 22 : a % 45 === 0 ? R - 15 : R - 9;
+      const rad = ((a - 90) * Math.PI) / 180;
+      ctx.strokeStyle = big ? '#334155' : '#94a3b8'; ctx.lineWidth = big ? 4 : 2;
+      ctx.beginPath(); ctx.moveTo(cx + Math.cos(rad) * r0, cy + Math.sin(rad) * r0); ctx.lineTo(cx + Math.cos(rad) * (R - 3), cy + Math.sin(rad) * (R - 3)); ctx.stroke();
+    }
+    ctx.fillStyle = '#475569'; ctx.font = '700 15px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const a of [0, 90, 180, 270]) {
+      const rad = ((a - 90) * Math.PI) / 180;
+      ctx.fillText(String(a), cx + Math.cos(rad) * (R - 40), cy + Math.sin(rad) * (R - 40));
+    }
+    // Pointer: 0 is up, clockwise is positive, like the motor's position in the SPIKE app.
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate((deg * Math.PI) / 180);
+    ctx.fillStyle = '#e5484d'; ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(0, -R + 14); ctx.lineTo(7, 0); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = '#7cc142'; ctx.beginPath(); ctx.arc(cx, cy, 18, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillRect(cx - 3, cy - 12, 6, 24); ctx.fillRect(cx - 12, cy - 3, 24, 6);
+    // Readout
+    const pos = ((Math.round(deg) % 360) + 360) % 360;
+    const turns = deg / 360;
+    ctx.fillStyle = 'rgba(15,23,42,0.85)'; rr(ctx, 720, cy - 52, 220, 104, 14); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = '800 26px system-ui, sans-serif';
+    ctx.fillText(`${port}: ${pos}°`, 740, cy - 20);
+    ctx.font = '600 17px system-ui, sans-serif'; ctx.fillStyle = '#cbd5e1';
+    ctx.fillText(`${turns >= 0 ? '↻' : '↺'} ${Math.abs(turns).toFixed(2)} ${this.text(this.turnsLabel ?? 'rot.')}`, 740, cy + 20);
+    return [cx - R, cy];
   }
 
   sensor(x, y, color) {
